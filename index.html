@@ -812,6 +812,17 @@
     arjunRim.position.set(0, 1.19, 0.09);
     arjunGroup.add(arjunRim);
 
+    // Divya Chakshu (Third Eye awakening on Arjun's forehead at 5%-18% scroll)
+    const divyaEyeMat = new THREE.MeshBasicMaterial({
+      color: 0xFFF3D1,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending
+    });
+    const divyaEye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), divyaEyeMat);
+    divyaEye.position.set(0, 1.22, 0.24);
+    arjunGroup.add(divyaEye);
+
     foregroundGroup.add(arjunGroup);
 
     // =========================================================================
@@ -1172,6 +1183,21 @@
     iHalo.position.y = 0.2;
     innerArjunGroup.add(iHalo);
 
+    // Cosmic Echoes of Arjun (infinite self-reflection inside Vishwaroopa)
+    const echoGroup = new THREE.Group();
+    innerArjunGroup.add(echoGroup);
+    const echoMat = new THREE.MeshBasicMaterial({
+      color: 0xFFD27D,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending
+    });
+    for (let e = 1; e <= 4; e++) {
+      const eTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.95, 8), echoMat);
+      eTorso.position.set(0, 0, -e * 1.4);
+      echoGroup.add(eTorso);
+    }
+
     // =========================================================================
     // 6. SCROLL / TOUCH TIMELINE & HUD CONTROLS
     // =========================================================================
@@ -1353,11 +1379,16 @@
         lookY = THREE.MathUtils.lerp(68.0, 72.0, plunge);
       }
 
-      // Reveal Arjun floating inside Vishwaroopa at 88%-100%
+      // Divya Chakshu (Third Eye) opens on Arjun's forehead at 4%-18% scroll
+      const eyeGlow = Math.sin(THREE.MathUtils.clamp((currentProgress - 0.04) / 0.16, 0, 1) * Math.PI);
+      divyaEyeMat.opacity = eyeGlow * 0.95;
+
+      // Reveal Arjun + Cosmic Echoes floating inside Vishwaroopa at 88%-100%
       const innerVis = THREE.MathUtils.smoothstep(currentProgress, 0.88, 0.98);
       innerArjunGroup.visible = innerVis > 0.01;
       innerArjunMat.opacity = innerVis;
       innerRimMat.opacity = innerVis * 0.65;
+      echoMat.opacity = innerVis * 0.22;
       innerArjunGroup.rotation.y = elapsed * 0.25;
       innerArjunGroup.position.y = 72.0 + Math.sin(elapsed * 1.2) * 0.25;
 
