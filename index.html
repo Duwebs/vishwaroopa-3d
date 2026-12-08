@@ -343,6 +343,7 @@
         <div class="title-sub">Kurukshetra &middot; The Universal Form</div>
       </div>
       <div class="hud-controls">
+        <button class="sound-btn" id="snap-btn" aria-label="Save Snapshot">Snap</button>
         <button class="sound-btn" id="loop-btn" aria-label="Toggle Loop">Loop: Off</button>
         <button class="sound-btn" id="sound-btn" aria-label="Toggle Sound">Sound: Off</button>
       </div>
@@ -1002,9 +1003,24 @@
     const saumyaBtn = document.getElementById('saumya-btn');
     const soundBtn = document.getElementById('sound-btn');
     const loopBtn = document.getElementById('loop-btn');
+    const snapBtn = document.getElementById('snap-btn');
     const cosmicWhisper = document.getElementById('cosmic-whisper');
     const progressFill = document.getElementById('progress-fill');
 
+    let takeSnapshot = false;
+    snapBtn.addEventListener('click', () => {
+      takeSnapshot = true;
+    });
+
+    // Mobile Gyroscope Parallax
+    let gyroX = 0;
+    let gyroY = 0;
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma !== null && e.beta !== null) {
+        gyroX = THREE.MathUtils.clamp(e.gamma / 45, -1, 1) * 1.2;
+        gyroY = THREE.MathUtils.clamp((e.beta - 45) / 45, -1, 1) * 0.8;
+      }
+    }, { passive: true });
     let loopEnabled = false;
     let whiteoutPhase = 0; // 0 = idle, 1 = fading to white, 2 = fading back to Kurukshetra
     let whiteoutOpacity = 0;
@@ -1105,16 +1121,16 @@
       scrollCue.classList.toggle('hidden', currentProgress > 0.08);
       saumyaBtn.classList.toggle('visible', currentProgress > 0.82);
 
-      // Cosmic Whispers (Gita Chapter 11)
+      // Cosmic Whispers (Gita Chapter 11 Sanskrit + English)
       let whisperText = '';
       if (currentProgress > 0.14 && currentProgress < 0.34) {
-        whisperText = '“Behold the infinite forms within One...”';
+        whisperText = '“पश्यामि देवांस्तव देव देहे...” — Behold the infinite forms within One.';
       } else if (currentProgress >= 0.38 && currentProgress < 0.62) {
-        whisperText = '“Birth, Death, and Kaal — all things dissolve into Me.”';
+        whisperText = '“अनेकबाहूदरवक्त्रनेत्रम्...” — Birth, Death, and Kaal dissolve into Me.';
       } else if (currentProgress >= 0.65 && currentProgress < 0.86) {
-        whisperText = '“I am Kaal, the destroyer of worlds.”';
+        whisperText = '“कालोऽस्मि लोकक्षयकृत्प्रवृद्धो...” — I am Kaal, the destroyer of worlds.';
       } else if (currentProgress >= 0.88) {
-        whisperText = '“Even you, Arjun... exist within Me.”';
+        whisperText = '“त्वमक्षरं परमं वेदितव्यम्...” — Even you, Arjun... exist within Me.';
       }
       cosmicWhisper.textContent = whisperText;
       cosmicWhisper.style.opacity = whisperText ? '1' : '0';
@@ -1153,7 +1169,7 @@
 
       dreadVignette.style.opacity = (0.25 + currentProgress * 0.65 + beatWave * 0.15).toFixed(2);
 
-      camera.position.set(shakeX, camY + shakeY, camZ);
+      camera.position.set(shakeX + gyroX, camY + shakeY + gyroY, camZ);
       camera.lookAt(0, lookY, -68);
 
       // Update Shaders & Kaal-Chakra
@@ -1188,6 +1204,14 @@
       audioEngine.update(currentProgress, elapsed);
 
       composer.render();
+
+      if (takeSnapshot) {
+        takeSnapshot = false;
+        const link = document.createElement('a');
+        link.download = 'vishwaroopa-darshana.png';
+        link.href = renderer.domElement.toDataURL('image/png');
+        link.click();
+      }
     }
 
     animate();
