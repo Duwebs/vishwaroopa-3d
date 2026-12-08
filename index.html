@@ -199,6 +199,71 @@
       transition: opacity 0.2s ease;
     }
 
+    /* Compulsory Headphone Entry Gate */
+    #entry-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 45%, #120c05 0%, #000000 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    #entry-gate.dismissed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gate-icon {
+      width: 48px;
+      height: 48px;
+      stroke: #FFD27D;
+      margin-bottom: 22px;
+      filter: drop-shadow(0 0 14px rgba(255, 184, 0, 0.45));
+    }
+
+    .gate-title {
+      font-size: clamp(1.15rem, 3vw, 1.8rem);
+      letter-spacing: 0.28em;
+      color: #FFD27D;
+      margin-bottom: 12px;
+    }
+
+    .gate-desc {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: rgba(255, 243, 209, 0.78);
+      max-width: 420px;
+      line-height: 1.5;
+      margin-bottom: 30px;
+    }
+
+    .gate-btn {
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 210, 125, 0.65);
+      color: #FFF3D1;
+      font-family: 'Cinzel', serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.26em;
+      padding: 14px 30px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 28px rgba(255, 184, 0, 0.22);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .gate-btn:hover {
+      background: rgba(255, 184, 0, 0.25);
+      border-color: #FFF3D1;
+    }
+
     @media (max-width: 640px) {
       #hud {
         padding: 18px 18px;
@@ -222,6 +287,16 @@
 <body>
   <div id="canvas-container"></div>
   <div id="dread-vignette"></div>
+
+  <div id="entry-gate">
+    <svg class="gate-icon" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+      <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+    </svg>
+    <div class="gate-title">HEADPHONES REQUIRED</div>
+    <div class="gate-desc">Put on your headphones or earphones before witnessing the Vishwaroopa Darshana.</div>
+    <button class="gate-btn" id="enter-btn">Begin Darshana</button>
+  </div>
 
   <div id="hud">
     <div class="hud-top">
@@ -807,6 +882,16 @@
     const soundBtn = document.getElementById('sound-btn');
     const progressFill = document.getElementById('progress-fill');
     const dreadVignette = document.getElementById('dread-vignette');
+    const entryGate = document.getElementById('entry-gate');
+    const enterBtn = document.getElementById('enter-btn');
+
+    enterBtn.addEventListener('click', () => {
+      entryGate.classList.add('dismissed');
+      if (!audioEngine.enabled) {
+        const isOn = audioEngine.toggle();
+        soundBtn.textContent = isOn ? 'Sound: On' : 'Sound: Off';
+      }
+    });
 
     window.addEventListener('wheel', (e) => {
       targetProgress = THREE.MathUtils.clamp(targetProgress + e.deltaY * 0.00045, 0, 1);
