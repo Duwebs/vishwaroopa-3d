@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ADHYAYA XI — VISHWAROOPA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #FFF3D1;
+      overflow: hidden;
+      font-family: 'Cinzel', serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Minimalist HUD - 98% unobstructed */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 32px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .title-block {
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .title-block.faded {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    .title-main {
+      font-size: clamp(1.1rem, 2.5vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      color: #FFD27D;
+      text-shadow: 0 0 24px rgba(255, 184, 0, 0.35);
+    }
+
+    .title-sub {
+      margin-top: 6px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(0.85rem, 1.4vw, 1rem);
+      letter-spacing: 0.12em;
+      color: rgba(255, 243, 209, 0.55);
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      background: rgba(10, 10, 10, 0.65);
+      border: 1px solid rgba(255, 210, 125, 0.28);
+      color: #FFD27D;
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      padding: 9px 16px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+      text-transform: uppercase;
+    }
+
+    .sound-btn:hover {
+      border-color: rgba(255, 210, 125, 0.75);
+      background: rgba(255, 184, 0, 0.12);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+      min-height: 56px;
+    }
+
+    .scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.7s ease;
+    }
+
+    .scroll-cue.hidden {
+      opacity: 0;
+    }
+
+    .scroll-text {
+      font-size: 0.72rem;
+      letter-spacing: 0.3em;
+      color: rgba(255, 210, 125, 0.7);
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 28px;
+      background: linear-gradient(to bottom, #FFD27D, transparent);
+      animation: pulseLine 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseLine {
+      0%, 100% { opacity: 0.25; transform: scaleY(0.75); }
+      50% { opacity: 0.9; transform: scaleY(1); }
+    }
+
+    .saumya-btn {
+      pointer-events: auto;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 210, 125, 0.5);
+      color: #FFF3D1;
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.24em;
+      padding: 13px 26px;
+      cursor: pointer;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 30px rgba(255, 184, 0, 0.2);
+      transition: opacity 0.8s ease, transform 0.8s ease, visibility 0.8s ease, background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .saumya-btn.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .saumya-btn:hover {
+      background: rgba(255, 184, 0, 0.16);
+      border-color: #FFF3D1;
+    }
+
+    /* Subtle progress hairline on right edge */
+    #progress-track {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 120px;
+      background: rgba(255, 210, 125, 0.12);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #progress-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to bottom, #FF5E1A, #FFD27D, #FFF3D1);
+      box-shadow: 0 0 8px rgba(255, 184, 0, 0.6);
+    }
+
+    /* Existential Dread Vignette */
+    #dread-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.92) 100%);
+      opacity: 0.3;
+      transition: opacity 0.2s ease;
+    }
+
+    @media (max-width: 640px) {
+      #hud {
+        padding: 18px 18px;
+      }
+      .sound-btn {
+        padding: 7px 12px;
+        font-size: 0.65rem;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="dread-vignette"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="title-block" id="title-block">
+        <div class="title-main">ADHYAYA XI — VISHWAROOPA</div>
+        <div class="title-sub">Kurukshetra &middot; The Universal Form</div>
+      </div>
+      <button class="sound-btn" id="sound-btn" aria-label="Toggle Sound">Sound: Off</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="scroll-cue" id="scroll-cue">
+        <span class="scroll-text">Scroll to Witness</span>
+        <div class="scroll-line"></div>
+      </div>
+      <button class="saumya-btn" id="saumya-btn">Return to Saumya Form</button>
+    </div>
+  </div>
+
+  <div id="progress-track">
+    <div id="progress-fill"></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO SOUNDSCAPE (Tanpura Drone + Cosmic Heartbeat)
+    // =========================================================================
+    class CosmicAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.masterGain = null;
+        this.droneOscs = [];
+        this.droneFilter = null;
+        this.lastBeatTime = 0;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0;
+        this.masterGain.connect(this.ctx.destination);
+
+        this.droneFilter = this.ctx.createBiquadFilter();
+        this.droneFilter.type = 'lowpass';
+        this.droneFilter.frequency.value = 360;
+        this.droneFilter.Q.value = 1.8;
+        this.droneFilter.connect(this.masterGain);
+
+        // Rich Tanpura / Cosmic drone (audible on both phone speakers & headphones)
+        const baseFreqs = [55.0, 110.0, 164.81, 220.0, 329.63];
+        baseFreqs.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.value = idx === 1 ? 0.32 : (idx === 0 ? 0.25 : 0.14);
+          osc.connect(gain);
+          gain.connect(this.droneFilter);
+          osc.start();
+          this.droneOscs.push({ osc, baseFreq: freq });
+        });
+      }
+
+      toggle() {
+        if (!this.ctx) this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.65 : 0.0, now, 0.25);
+        return this.enabled;
+      }
+
+      triggerHeartbeat(intensity) {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(68 + intensity * 22, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+
+        const vol = 0.25 + intensity * 0.55;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      update(progress, elapsedTime) {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+
+        // Shift filter cutoff & pitch tension with scroll depth
+        const cutoff = 340 + Math.pow(progress, 1.4) * 1800;
+        this.droneFilter.frequency.setTargetAtTime(cutoff, now, 0.1);
+
+        this.droneOscs.forEach((item, idx) => {
+          const detune = Math.sin(elapsedTime * 0.4 + idx) * (progress * 1.8);
+          item.osc.frequency.setTargetAtTime(item.baseFreq + progress * 8.0 + detune, now, 0.15);
+        });
+
+        // Heartbeat accelerates as cosmic form reaches maximum scale (progress > 0.35)
+        if (progress > 0.35) {
+          const beatInterval = Math.max(0.45, 1.35 - progress * 0.85);
+          if (elapsedTime - this.lastBeatTime > beatInterval) {
+            this.lastBeatTime = elapsedTime;
+            this.triggerHeartbeat(progress);
+          }
+        }
+      }
+    }
+
+    const audioEngine = new CosmicAudioEngine();
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & UNREAL BLOOM
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+    scene.fog = new THREE.FogExp2(0x000000, 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(
+      52,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1200
+    );
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.85,  // strength
+      0.55,  // radius
+      0.22   // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // =========================================================================
+    // 3. KURUKSHETRA BATTLEFIELD & ARJUN SILHOUETTE (FOREGROUND)
+    // =========================================================================
+    const groundGeo = new THREE.PlaneGeometry(400, 400, 64, 64);
+    groundGeo.rotateX(-Math.PI / 2);
+    const posAttr = groundGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      const dist = Math.sqrt(x * x + z * z);
+      const bump = Math.sin(x * 0.18) * Math.cos(z * 0.18) * 0.35 + (Math.random() - 0.5) * 0.12;
+      posAttr.setY(i, dist < 4 ? 0 : bump);
+    }
+    groundGeo.computeVertexNormals();
+
+    const groundMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uProgress: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uProgress;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        void main() {
+          vec2 grid = floor(vUv * 120.0);
+          float n = hash(grid);
+          float emberCrack = smoothstep(0.965, 1.0, n) * (0.35 + 0.65 * sin(uTime * 1.5 + n * 10.0));
+          vec3 ash = vec3(0.025, 0.022, 0.02);
+          vec3 ember = vec3(1.0, 0.37, 0.1) * emberCrack * (0.4 + 0.6 * uProgress);
+          float dist = length(vUv - 0.5);
+          float vignette = smoothstep(0.5, 0.1, dist);
+          gl_FragColor = vec4((ash + ember) * vignette, 1.0);
+        }
+      `
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    scene.add(ground);
+
+    // Arjun & Chariot Wheel Silhouette Group
+    const foregroundGroup = new THREE.Group();
+    foregroundGroup.position.set(0, 0, 12);
+    scene.add(foregroundGroup);
+
+    const silhouetteMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: 0xFFB800,
+      transparent: true,
+      opacity: 0.35
+    });
+
+    // Chariot Wheel
+    const wheelGroup = new THREE.Group();
+    wheelGroup.position.set(-1.35, 0.85, -0.4);
+    wheelGroup.rotation.y = 0.35;
+    const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 8, 32), silhouetteMat);
+    wheelGroup.add(wheelRim);
+    for (let s = 0; s < 8; s++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.65, 6), silhouetteMat);
+      spoke.rotation.z = (s * Math.PI) / 4;
+      wheelGroup.add(spoke);
+    }
+    foregroundGroup.add(wheelGroup);
+
+    // Kneeling / Looking-Up Arjun Silhouette
+    const arjunGroup = new THREE.Group();
+    arjunGroup.position.set(0.35, 0, 0.2);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.85, 10), silhouetteMat);
+    torso.position.y = 0.65;
+    torso.rotation.x = -0.22; // leaning back in awe
+    arjunGroup.add(torso);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), silhouetteMat);
+    head.position.set(0, 1.18, 0.1);
+    arjunGroup.add(head);
+
+    // Bow (Gandiva) resting beside him
+    const bow = new THREE.Mesh(
+      new THREE.TorusGeometry(0.7, 0.022, 6, 20, Math.PI * 0.85),
+      silhouetteMat
+    );
+    bow.position.set(0.35, 0.75, 0.05);
+    bow.rotation.z = -Math.PI * 0.42;
+    arjunGroup.add(bow);
+
+    // Subtle rim light halo on Arjun's silhouette edge
+    const arjunRim = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 12), rimMat);
+    arjunRim.position.set(0, 1.19, 0.09);
+    arjunGroup.add(arjunRim);
+
+    foregroundGroup.add(arjunGroup);
+
+    // =========================================================================
+    // 3B. LORD KRISHNA'S SAUMYA ROOP (PEACEFUL FORM AT START & RETURN)
+    // =========================================================================
+    const saumyaGroup = new THREE.Group();
+    saumyaGroup.position.set(0, 0, 5.5);
+    scene.add(saumyaGroup);
+
+    const saumyaBodyMat = new THREE.MeshBasicMaterial({
+      color: 0x0a0908,
+      transparent: true,
+      opacity: 1.0
+    });
+    const saumyaAuraMat = new THREE.MeshBasicMaterial({
+      color: 0xFFD27D,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending
+    });
+
+    // Standing serene figure
+    const kTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 1.25, 12), saumyaBodyMat);
+    kTorso.position.y = 1.05;
+    saumyaGroup.add(kTorso);
+
+    const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), saumyaBodyMat);
+    kHead.position.y = 1.85;
+    saumyaGroup.add(kHead);
+
+    // Crown & Peacock Feather (Morpankh) silhouette
+    const kCrown = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.35, 10), saumyaBodyMat);
+    kCrown.position.y = 2.12;
+    saumyaGroup.add(kCrown);
+
+    const kFeather = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 6, 16, Math.PI * 0.7), saumyaAuraMat);
+    kFeather.position.set(0.08, 2.28, 0);
+    kFeather.rotation.z = -0.5;
+    saumyaGroup.add(kFeather);
+
+    // Gentle Divine Halo behind Krishna's head
+    const kHalo = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.48, 32), saumyaAuraMat);
+    kHalo.position.set(0, 1.88, -0.15);
+    saumyaGroup.add(kHalo);
+
+    // Soft golden floor glow beneath Saumya Roop
+    const kFloorGlow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), saumyaAuraMat);
+    kFloorGlow.rotation.x = -Math.PI / 2;
+    kFloorGlow.position.y = 0.02;
+    saumyaGroup.add(kFloorGlow);
+
+    // =========================================================================
+    // 3C. KURUKSHETRA BATTLEFIELD SILHOUETTES (SPEARS, ARROWS, DHWAJA POLES)
+    // =========================================================================
+    const battlefieldProps = new THREE.Group();
+    scene.add(battlefieldProps);
+
+    const spearCoords = [
+      [-4.2, -3.0, 0.15], [3.8, -5.5, -0.18], [-7.5, -12.0, 0.25],
+      [6.4, -14.0, -0.12], [-2.8, 7.5, 0.2], [4.5, 8.2, -0.22],
+      [-9.0, -22.0, 0.1], [8.5, -24.0, -0.14]
+    ];
+    spearCoords.forEach(([sx, sz, tilt], idx) => {
+      const h = 2.2 + (idx % 3) * 0.7;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 6), silhouetteMat);
+      pole.position.set(sx, h * 0.45, sz);
+      pole.rotation.z = tilt;
+      battlefieldProps.add(pole);
+
+      if (idx % 2 === 0) {
+        // Torn war banner (Dhwaja)
+        const banner = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), silhouetteMat);
+        banner.position.set(sx + 0.25, h * 0.82, sz);
+        banner.rotation.z = tilt - 0.1;
+        battlefieldProps.add(banner);
+      }
+    });
+
+    // =========================================================================
+    // 4. COLOSSAL VISHWAROOPA GPU PARTICLE COSMOS (55,000+ PARTICLES)
+    // =========================================================================
+    const PARTICLE_COUNT = 55000;
+    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+    const pColors = new Float32Array(PARTICLE_COUNT * 3);
+    const pSizes = new Float32Array(PARTICLE_COUNT);
+    const pPhases = new Float32Array(PARTICLE_COUNT);
+    const pTypes = new Float32Array(PARTICLE_COUNT); // 0 = body/galaxy, 1 = eyes, 2 = embers
+
+    const colGold = new THREE.Color(0xFFD27D);
+    const colWhite = new THREE.Color(0xFFF3D1);
+    const colEmber = new THREE.Color(0xFF5E1A);
+    const colDeep = new THREE.Color(0x2A1200);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r = Math.random();
+
+      if (r < 0.78) {
+        // Colossal Cosmic Silhouette (Towering Torso, Crown, Multi-Armed Aura)
+        pTypes[i] = 0.0;
+        const h = Math.random(); // 0 (base) to 1 (crown)
+        const y = h * 155.0 - 5.0;
+
+        // Silhouette width profile: wide shoulders, tapering waist, towering crown
+        let radius = 14.0 + Math.sin(h * Math.PI) * 26.0;
+        if (h > 0.75) radius *= (1.0 - (h - 0.75) * 2.4); // head/crown taper
+        if (h > 0.45 && h < 0.72 && Math.random() < 0.35) {
+          // Multi-armed cosmic extensions
+          radius *= 1.85;
+        }
+
+        const angle = Math.random() * Math.PI * 2;
+        const radialDist = Math.pow(Math.random(), 0.65) * radius;
+        // Swirl galaxy spiral inside the form
+        const swirl = h * 6.0 + radialDist * 0.08;
+
+        pPositions[i3] = Math.cos(angle + swirl) * radialDist;
+        pPositions[i3 + 1] = y;
+        pPositions[i3 + 2] = -68.0 + Math.sin(angle + swirl) * (radialDist * 0.45);
+
+        const c = Math.random() < 0.25 ? colWhite : (Math.random() < 0.7 ? colGold : colDeep);
+        pColors[i3] = c.r;
+        pColors[i3 + 1] = c.g;
+        pColors[i3 + 2] = c.b;
+        pSizes[i] = 0.55 + Math.random() * 1.85;
+      } else if (r < 0.90) {
+        // Thousands of Glowing Golden Eyes inside the form
+        pTypes[i] = 1.0;
+        const h = 0.15 + Math.random() * 0.75;
+        const y = h * 155.0 - 5.0;
+        const spreadX = (Math.random() - 0.5) * 44.0 * Math.sin(h * Math.PI);
+        const spreadZ = -62.0 + (Math.random() - 0.5) * 14.0;
+
+        pPositions[i3] = spreadX;
+        pPositions[i3 + 1] = y;
+        pPositions[i3 + 2] = spreadZ;
+
+        pColors[i3] = colWhite.r;
+        pColors[i3 + 1] = colWhite.g;
+        pColors[i3 + 2] = colWhite.b;
+        pSizes[i] = 1.4 + Math.random() * 2.4;
+      } else {
+        // Kurukshetra Battlefield Embers & Ash
+        pTypes[i] = 2.0;
+        pPositions[i3] = (Math.random() - 0.5) * 140.0;
+        pPositions[i3 + 1] = Math.random() * 65.0;
+        pPositions[i3 + 2] = -40.0 + Math.random() * 75.0;
+
+        pColors[i3] = colEmber.r;
+        pColors[i3 + 1] = colEmber.g;
+        pColors[i3 + 2] = colEmber.b;
+        pSizes[i] = 0.7 + Math.random() * 1.6;
+      }
+
+      pPhases[i] = Math.random() * Math.PI * 2;
+    }
+
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    particleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+    particleGeo.setAttribute('aSize', new THREE.BufferAttribute(pSizes, 1));
+    particleGeo.setAttribute('aPhase', new THREE.BufferAttribute(pPhases, 1));
+    particleGeo.setAttribute('aType', new THREE.BufferAttribute(pTypes, 1));
+
+    const particleMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uProgress: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+      },
+      vertexShader: `
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aType;
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uTime;
+        uniform float uProgress;
+        uniform float uPixelRatio;
+
+        void main() {
+          vColor = color;
+          vec3 pos = position;
+
+          if (aType < 0.5) {
+            // Cosmic body & galaxies slowly rotating and breathing
+            float angle = uTime * 0.08 * (0.5 + uProgress);
+            float s = sin(angle);
+            float c = cos(angle);
+            vec2 xz = pos.xz - vec2(0.0, -68.0);
+            pos.x = xz.x * c - xz.y * s;
+            pos.z = (xz.x * s + xz.y * c) - 68.0;
+            pos.y += sin(uTime * 0.7 + aPhase) * 0.6;
+            vAlpha = smoothstep(0.05, 0.55, uProgress) * (0.45 + 0.55 * uProgress);
+          } else if (aType < 1.5) {
+            // Glowing golden eyes materialize at 35%-70% scroll
+            vAlpha = smoothstep(0.32, 0.68, uProgress) * (0.65 + 0.35 * sin(uTime * 2.5 + aPhase));
+          } else {
+            // Rising battlefield embers
+            pos.y = mod(pos.y + uTime * (1.2 + uProgress * 3.5) + aPhase * 5.0, 65.0);
+            pos.x += sin(uTime * 0.9 + aPhase) * 1.4;
+            vAlpha = 0.25 + 0.75 * uProgress;
+          }
+
+          vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = aSize * uPixelRatio * (180.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv);
+          if (d > 0.5) discard;
+
+          float glow = pow(1.0 - d * 2.0, 2.2);
+          gl_FragColor = vec4(vColor, glow * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true
+    });
+
+    const cosmicParticles = new THREE.Points(particleGeo, particleMat);
+    scene.add(cosmicParticles);
+
+    // =========================================================================
+    // 5. ROTATING KAAL-CHAKRA (TIME WHEELS) & SOLAR RADIANCE HALO
+    // =========================================================================
+    const chakraGroup = new THREE.Group();
+    chakraGroup.position.set(0, 72, -74);
+    scene.add(chakraGroup);
+
+    const chakraRings = [];
+    const ringRadii = [18, 28, 39, 52];
+    ringRadii.forEach((rad, idx) => {
+      const geo = new THREE.TorusGeometry(rad, 0.14 + idx * 0.04, 8, 96);
+      const mat = new THREE.MeshBasicMaterial({
+        color: idx % 2 === 0 ? 0xFFD27D : 0xFF5E1A,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      chakraGroup.add(mesh);
+      chakraRings.push({ mesh, speed: (idx % 2 === 0 ? 1 : -1) * (0.12 + idx * 0.05) });
+    });
+
+    // Sudarshana Chakra (spinning solar-gold disc near Vishwaroopa's right hand)
+    const sudarshana = new THREE.Mesh(
+      new THREE.TorusGeometry(9.5, 0.35, 8, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xFFF3D1,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    sudarshana.position.set(34, 62, -64);
+    scene.add(sudarshana);
+
+    // Blinding Solar-Gold Radiance Core (80%-100% scroll)
+    const solarGeo = new THREE.PlaneGeometry(140, 140);
+    const solarMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uIntensity: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uIntensity;
+
+        void main() {
+          vec2 p = vUv - 0.5;
+          float d = length(p);
+          float rays = 0.5 + 0.5 * sin(atan(p.y, p.x) * 16.0 + uTime * 0.6);
+          float core = exp(-d * 4.8) * (0.85 + 0.15 * rays);
+          vec3 col = mix(vec3(1.0, 0.72, 0.0), vec3(1.0, 0.95, 0.82), smoothstep(0.25, 0.0, d));
+          gl_FragColor = vec4(col, core * uIntensity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const solarPlane = new THREE.Mesh(solarGeo, solarMat);
+    solarPlane.position.set(0, 72, -78);
+    scene.add(solarPlane);
+
+    // =========================================================================
+    // 6. SCROLL / TOUCH TIMELINE & HUD CONTROLS
+    // =========================================================================
+    let targetProgress = 0.0;
+    let currentProgress = 0.0;
+    let touchStartY = 0;
+
+    const titleBlock = document.getElementById('title-block');
+    const scrollCue = document.getElementById('scroll-cue');
+    const saumyaBtn = document.getElementById('saumya-btn');
+    const soundBtn = document.getElementById('sound-btn');
+    const progressFill = document.getElementById('progress-fill');
+    const dreadVignette = document.getElementById('dread-vignette');
+
+    window.addEventListener('wheel', (e) => {
+      targetProgress = THREE.MathUtils.clamp(targetProgress + e.deltaY * 0.00045, 0, 1);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      const dy = touchStartY - e.touches[0].clientY;
+      touchStartY = e.touches[0].clientY;
+      targetProgress = THREE.MathUtils.clamp(targetProgress + dy * 0.0022, 0, 1);
+    }, { passive: true });
+
+    soundBtn.addEventListener('click', () => {
+      const isOn = audioEngine.toggle();
+      soundBtn.textContent = isOn ? 'Sound: On' : 'Sound: Off';
+    });
+
+    saumyaBtn.addEventListener('click', () => {
+      targetProgress = 0.0;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 7. ANIMATION LOOP (DOLLY-ZOOM, TREMOR, SHADERS, AUDIO)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Smoothly interpolate scroll progress
+      currentProgress += (targetProgress - currentProgress) * 0.055;
+
+      // Update HUD
+      progressFill.style.height = `${(currentProgress * 100).toFixed(1)}%`;
+      titleBlock.classList.toggle('faded', currentProgress > 0.12);
+      scrollCue.classList.toggle('hidden', currentProgress > 0.08);
+      saumyaBtn.classList.toggle('visible', currentProgress > 0.82);
+
+      // Cinematic Dolly-Zoom Camera
+      const camZ = THREE.MathUtils.lerp(16.5, 42.0, currentProgress);
+      const camY = THREE.MathUtils.lerp(1.45, 22.0, Math.pow(currentProgress, 1.15));
+      const lookY = THREE.MathUtils.lerp(1.6, 68.0, Math.pow(currentProgress, 0.95));
+
+      // Subtle camera tremor & heartbeat FOV shockwave at 65%-100% scroll
+      const beatWave = currentProgress > 0.35 ? Math.pow(Math.max(0, Math.sin(elapsed * (3.2 + currentProgress * 3.5))), 6.0) : 0;
+      camera.fov = THREE.MathUtils.lerp(46, 65, currentProgress) + beatWave * currentProgress * 1.8;
+      camera.updateProjectionMatrix();
+
+      const tremor = currentProgress > 0.65 ? (currentProgress - 0.65) * 2.1 : 0;
+      const shakeX = (Math.sin(elapsed * 31.0) * 0.14 + Math.cos(elapsed * 47.0) * 0.1) * tremor;
+      const shakeY = (Math.cos(elapsed * 37.0) * 0.14) * tremor;
+
+      dreadVignette.style.opacity = (0.25 + currentProgress * 0.65 + beatWave * 0.15).toFixed(2);
+
+      camera.position.set(shakeX, camY + shakeY, camZ);
+      camera.lookAt(0, lookY, -68);
+
+      // Update Shaders & Kaal-Chakra
+      groundMat.uniforms.uTime.value = elapsed;
+      groundMat.uniforms.uProgress.value = currentProgress;
+      particleMat.uniforms.uTime.value = elapsed;
+      particleMat.uniforms.uProgress.value = currentProgress;
+
+      // Saumya Roop: visible at start (0.0), gracefully dissolves into Vishwaroopa (0.08 -> 0.26)
+      const saumyaVis = 1.0 - THREE.MathUtils.smoothstep(currentProgress, 0.06, 0.25);
+      saumyaGroup.visible = saumyaVis > 0.01;
+      saumyaBodyMat.opacity = saumyaVis;
+      saumyaAuraMat.opacity = saumyaVis * (0.28 + 0.08 * Math.sin(elapsed * 2.0));
+      kHalo.rotation.z = elapsed * 0.15;
+
+      const chakraOpacity = THREE.MathUtils.smoothstep(currentProgress, 0.35, 0.75) * 0.65;
+      chakraRings.forEach((ring) => {
+        ring.mesh.rotation.z = elapsed * ring.speed;
+        ring.mesh.material.opacity = chakraOpacity;
+      });
+      sudarshana.rotation.z = -elapsed * 2.8;
+      sudarshana.material.opacity = chakraOpacity * 1.25;
+
+      // Blinding Solar Radiance (80%-100%)
+      const solarIntensity = THREE.MathUtils.smoothstep(currentProgress, 0.72, 1.0) * 1.35;
+      solarMat.uniforms.uTime.value = elapsed;
+      solarMat.uniforms.uIntensity.value = solarIntensity;
+      bloomPass.strength = 0.75 + solarIntensity * 0.65;
+
+      // Update Procedural Web Audio
+      audioEngine.update(currentProgress, elapsed);
+
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
