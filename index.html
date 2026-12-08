@@ -50,13 +50,80 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 12px;
       width: 100%;
     }
 
     .hud-controls {
+      position: relative;
       display: flex;
+      justify-content: flex-end;
       gap: 10px;
       align-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-circle-btn {
+      pointer-events: auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(10, 10, 10, 0.72);
+      border: 1px solid rgba(255, 210, 125, 0.35);
+      color: #FFD27D;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.3s ease, background 0.3s ease, transform 0.4s ease;
+    }
+
+    .icon-circle-btn:hover {
+      border-color: rgba(255, 210, 125, 0.85);
+      background: rgba(255, 184, 0, 0.14);
+    }
+
+    .chakra-btn {
+      padding: 4px;
+    }
+
+    .chakra-btn.active {
+      transform: rotate(90deg);
+      border-color: #FFF3D1;
+    }
+
+    .chakra-menu {
+      pointer-events: none;
+      position: absolute;
+      top: 42px;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(10, 9, 8, 0.92);
+      border: 1px solid rgba(255, 210, 125, 0.3);
+      padding: 8px;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      min-width: 132px;
+    }
+
+    .chakra-menu.open {
+      pointer-events: auto;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chakra-menu .sound-btn {
+      width: 100%;
+      text-align: left;
     }
 
     .title-block {
@@ -303,12 +370,89 @@
 
     @media (max-width: 640px) {
       #hud {
-        padding: 18px 18px;
+        padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      }
+      .title-main {
+        font-size: 0.95rem;
+        letter-spacing: 0.16em;
+      }
+      .title-sub {
+        font-size: 0.78rem;
       }
       .sound-btn {
-        padding: 7px 12px;
-        font-size: 0.65rem;
+        padding: 6px 9px;
+        font-size: 0.6rem;
+        letter-spacing: 0.12em;
       }
+    }
+
+    /* Gita Adhyaya 11 Verse Drawer */
+    #verse-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(10px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 28px 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #verse-drawer.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .drawer-card {
+      background: #0a0908;
+      border: 1px solid rgba(255, 210, 125, 0.35);
+      max-width: 540px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 20px;
+      box-shadow: 0 0 40px rgba(255, 184, 0, 0.15);
+    }
+
+    .drawer-body {
+      display: block;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 210, 125, 0.18);
+      padding-bottom: 12px;
+    }
+
+    .drawer-title {
+      font-size: 0.95rem;
+      letter-spacing: 0.2em;
+      color: #FFD27D;
+    }
+
+    .verse-item {
+      margin-bottom: 18px;
+    }
+
+    .verse-sanskrit {
+      font-size: 0.95rem;
+      color: #FFD27D;
+      margin-bottom: 4px;
+      line-height: 1.5;
+    }
+
+    .verse-meaning {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      color: rgba(255, 243, 209, 0.78);
+      line-height: 1.45;
     }
   </style>
 
@@ -343,9 +487,19 @@
         <div class="title-sub">Kurukshetra &middot; The Universal Form</div>
       </div>
       <div class="hud-controls">
-        <button class="sound-btn" id="snap-btn" aria-label="Save Snapshot">Snap</button>
-        <button class="sound-btn" id="loop-btn" aria-label="Toggle Loop">Loop: Off</button>
-        <button class="sound-btn" id="sound-btn" aria-label="Toggle Sound">Sound: Off</button>
+        <button class="icon-circle-btn" id="verse-btn" aria-label="Gita Verses">i</button>
+        <button class="icon-circle-btn chakra-btn" id="chakra-btn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFD27D" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="2.5" />
+            <path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M10.2 13.8l-4.6 4.6" />
+          </svg>
+        </button>
+        <div class="chakra-menu" id="chakra-menu">
+          <button class="sound-btn" id="snap-btn" aria-label="Save Snapshot">Snap</button>
+          <button class="sound-btn" id="loop-btn" aria-label="Toggle Loop">Loop: Off</button>
+          <button class="sound-btn" id="sound-btn" aria-label="Toggle Sound">Sound: Off</button>
+        </div>
       </div>
     </div>
 
@@ -362,6 +516,33 @@
 
   <div id="progress-track">
     <div id="progress-fill"></div>
+  </div>
+
+  <div id="verse-drawer">
+    <div class="drawer-card">
+      <div class="drawer-header">
+        <div class="drawer-title">ADHYAYA XI — SHLOKAS</div>
+        <button class="sound-btn" id="close-verse-btn">Close</button>
+      </div>
+      <div class="drawer-body">
+      <div class="verse-item">
+        <div class="verse-sanskrit">पश्यामि देवांस्तव देव देहे सर्वांस्तथा भूतविशेषसङ्घान् (11.15)</div>
+        <div class="verse-meaning">हे देव! मैं आपके शरीर में समस्त देवताओं तथा अनेक प्रकार के प्राणियों को देख रहा हूँ। — I behold all beings and worlds within Your single form.</div>
+      </div>
+      <div class="verse-item">
+        <div class="verse-sanskrit">अनेकबाहूदरवक्त्रनेत्रं पश्यामि त्वां सर्वतोऽनन्तरूपम् (11.16)</div>
+        <div class="verse-meaning">अनेक भुजाओं, उदर, मुख और अनंत नेत्रों से युक्त आपका कोई आदि, मध्य या अंत नहीं दिखता। — Infinite arms, eyes, and forms with no beginning or end.</div>
+      </div>
+      <div class="verse-item">
+        <div class="verse-sanskrit">कालोऽस्मि लोकक्षयकृत्प्रवृद्धो लोकान्समाहर्तुमिह प्रवृत्तः (11.32)</div>
+        <div class="verse-meaning">मैं लोकों का नाश करने वाला महाकाल हूँ, जो इस समय सबका संहार करने के लिए प्रकट हुआ हूँ। — I am Kaal, the destroyer of worlds.</div>
+      </div>
+      <div class="verse-item">
+        <div class="verse-sanskrit">त्वमक्षरं परमं वेदितव्यं त्वमस्य विश्वस्य परं निधानम् (11.18)</div>
+        <div class="verse-meaning">आप ही जानने योग्य परम अक्षर हैं और इस संपूर्ण विश्व के परम आश्रय हैं। — Even you, Arjun, exist within Me.</div>
+      </div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -1004,6 +1185,29 @@
     const soundBtn = document.getElementById('sound-btn');
     const loopBtn = document.getElementById('loop-btn');
     const snapBtn = document.getElementById('snap-btn');
+    const verseBtn = document.getElementById('verse-btn');
+    const verseDrawer = document.getElementById('verse-drawer');
+    const closeVerseBtn = document.getElementById('close-verse-btn');
+    const chakraBtn = document.getElementById('chakra-btn');
+    const chakraMenu = document.getElementById('chakra-menu');
+
+    chakraBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      chakraBtn.classList.toggle('active');
+      chakraMenu.classList.toggle('open');
+    });
+    window.addEventListener('click', (e) => {
+      if (!chakraMenu.contains(e.target) && e.target !== chakraBtn) {
+        chakraBtn.classList.remove('active');
+        chakraMenu.classList.remove('open');
+      }
+    });
+
+    verseBtn.addEventListener('click', () => verseDrawer.classList.add('open'));
+    closeVerseBtn.addEventListener('click', () => verseDrawer.classList.remove('open'));
+    verseDrawer.addEventListener('click', (e) => {
+      if (e.target === verseDrawer) verseDrawer.classList.remove('open');
+    });
     const cosmicWhisper = document.getElementById('cosmic-whisper');
     const progressFill = document.getElementById('progress-fill');
 
