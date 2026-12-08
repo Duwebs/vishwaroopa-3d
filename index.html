@@ -496,6 +496,7 @@
           </svg>
         </button>
         <div class="chakra-menu" id="chakra-menu">
+          <button class="sound-btn" id="fs-btn" aria-label="Toggle Fullscreen">Fullscreen</button>
           <button class="sound-btn" id="snap-btn" aria-label="Save Snapshot">Snap</button>
           <button class="sound-btn" id="loop-btn" aria-label="Toggle Loop">Loop: Off</button>
           <button class="sound-btn" id="sound-btn" aria-label="Toggle Sound">Sound: Off</button>
@@ -644,6 +645,11 @@
         gain.connect(this.masterGain);
         osc.start(now);
         osc.stop(now + 0.4);
+
+        // Mobile Haptic Heartbeat Pulse (65%-95% intensity)
+        if (intensity > 0.55 && navigator.vibrate) {
+          navigator.vibrate(Math.round(30 + intensity * 35));
+        }
       }
 
       update(progress, elapsedTime) {
@@ -1242,6 +1248,17 @@
     const soundBtn = document.getElementById('sound-btn');
     const loopBtn = document.getElementById('loop-btn');
     const snapBtn = document.getElementById('snap-btn');
+    const fsBtn = document.getElementById('fs-btn');
+
+    fsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+        fsBtn.textContent = 'Exit Full';
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+        fsBtn.textContent = 'Fullscreen';
+      }
+    });
     const verseBtn = document.getElementById('verse-btn');
     const verseDrawer = document.getElementById('verse-drawer');
     const closeVerseBtn = document.getElementById('close-verse-btn');
