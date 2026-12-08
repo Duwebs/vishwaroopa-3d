@@ -43,7 +43,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 28px 32px;
+      padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
     }
 
     .hud-top {
@@ -424,6 +424,26 @@
         return this.enabled;
       }
 
+      playShankhnaad() {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(146.83, now); // D3
+        osc.frequency.exponentialRampToValueAtTime(220.0, now + 0.6); // A3 swell
+        osc.frequency.setValueAtTime(220.0, now + 2.2);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.5);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 3.2);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 3.3);
+      }
+
       triggerHeartbeat(intensity) {
         if (!this.ctx || !this.enabled) return;
         const now = this.ctx.currentTime;
@@ -689,9 +709,10 @@
     });
 
     // =========================================================================
-    // 4. COLOSSAL VISHWAROOPA GPU PARTICLE COSMOS (55,000+ PARTICLES)
+    // 4. COLOSSAL VISHWAROOPA GPU PARTICLE COSMOS (ADAPTIVE FOR MOBILE/DESKTOP)
     // =========================================================================
-    const PARTICLE_COUNT = 55000;
+    const isMobile = window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    const PARTICLE_COUNT = isMobile ? 32000 : 55000;
     const pPositions = new Float32Array(PARTICLE_COUNT * 3);
     const pColors = new Float32Array(PARTICLE_COUNT * 3);
     const pSizes = new Float32Array(PARTICLE_COUNT);
@@ -997,6 +1018,7 @@
         const isOn = audioEngine.toggle();
         soundBtn.textContent = isOn ? 'Sound: On' : 'Sound: Off';
       }
+      audioEngine.playShankhnaad();
     });
 
     window.addEventListener('wheel', (e) => {
@@ -1109,7 +1131,8 @@
 
       // Subtle camera tremor & heartbeat FOV shockwave at 65%-100% scroll
       const beatWave = currentProgress > 0.35 ? Math.pow(Math.max(0, Math.sin(elapsed * (3.2 + currentProgress * 3.5))), 6.0) : 0;
-      camera.fov = THREE.MathUtils.lerp(46, 65, currentProgress) + beatWave * currentProgress * 1.8;
+      const portraitBoost = camera.aspect < 0.8 ? 8.0 : 0.0;
+      camera.fov = THREE.MathUtils.lerp(46 + portraitBoost, 65 + portraitBoost, currentProgress) + beatWave * currentProgress * 1.8;
       camera.updateProjectionMatrix();
 
       const tremor = currentProgress > 0.65 ? (currentProgress - 0.65) * 2.1 : 0;
