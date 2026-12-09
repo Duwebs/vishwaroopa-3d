@@ -1276,6 +1276,7 @@
     let targetProgress = 0.0;
     let currentProgress = 0.0;
     let touchStartY = 0;
+    let returningToSaumya = false;
 
     const titleBlock = document.getElementById('title-block');
     const scrollCue = document.getElementById('scroll-cue');
@@ -1359,6 +1360,7 @@
     });
 
     window.addEventListener('wheel', (e) => {
+      if (returningToSaumya) return;
       if (!loopEnabled && targetProgress >= 0.999 && currentProgress >= 0.98 && e.deltaY > 10) {
         saumyaBtn.click();
         return;
@@ -1371,6 +1373,7 @@
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
+      if (returningToSaumya) return;
       const dy = touchStartY - e.touches[0].clientY;
       touchStartY = e.touches[0].clientY;
       if (!loopEnabled && targetProgress >= 0.999 && currentProgress >= 0.98 && dy > 6) {
@@ -1386,6 +1389,7 @@
     });
 
     saumyaBtn.addEventListener('click', () => {
+      returningToSaumya = true;
       targetProgress = 0.0;
     });
 
@@ -1435,6 +1439,11 @@
 
       // Smoothly interpolate scroll progress
       currentProgress += (targetProgress - currentProgress) * 0.055;
+      if (returningToSaumya && currentProgress <= 0.015) {
+        currentProgress = 0.0;
+        targetProgress = 0.0;
+        returningToSaumya = false;
+      }
 
       // Update HUD
       progressFill.style.height = `${(currentProgress * 100).toFixed(1)}%`;
